@@ -18,11 +18,15 @@ import learnRoutes from "./routes/learn.js";
 import chatRoutes from "./routes/chat.js";
 import translateRoutes from "./routes/translate.js";
 import { getDb } from "./db/database.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 
 // ── Environment Validation ──
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "super-secret-key") {
-  console.error("CRITICAL ERROR: JWT_SECRET is not configured or using default value.");
-  if (process.env.NODE_ENV === "production") process.exit(1);
+  console.warn("SECURITY WARNING: JWT_SECRET is not securely configured. Using default for development.");
+  if (process.env.NODE_ENV === "production") {
+    console.error("FATAL: JWT_SECRET must be configured in production.");
+    process.exit(1);
+  }
 }
 
 const app = express();
@@ -41,19 +45,19 @@ app.use(helmet({
   },
 }));
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "10kb" })); // Stricter payload limit
 
 // ── Rate Limiting ──
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Increased for testing
-  message: { error: "Too many requests from this IP, please try again later." }
+  windowMs: 15 * 60 * 1000,
+  max: 20, // Strict limit for auth
+  message: { error: "Too many attempts. Please try again later." }
 });
 
 const chatLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // Increased for testing
-  message: { error: "Too many chat requests from this IP, please try again later." }
+  windowMs: 1 * 60 * 1000,
+  max: 10, // 10 messages per minute
+  message: { error: "Chat rate limit exceeded." }
 });
 
 // ── Static Files ──
@@ -76,26 +80,22 @@ app.get("*", (req, res) => {
 
 // ── Health check ──
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+  res.json({ status: "ok", version: "1.0.0" });
 });
 
-// ── Global error handler ──
-app.use((err, req, res, _next) => {
-  console.error("Unhandled error:", err.message);
-  res.status(500).json({ error: "Internal server error" });
-});
+// ── Centralized Error Handling ──
+app.use(errorHandler);
 
 // ── Initialize DB and start server ──
 try {
-  getDb(); // Initialize database on startup
+  getDb(); 
   console.log("Database initialized");
+  app.listen(PORT, () => {
+    console.log(`ElectionGuide Production Server running on port ${PORT}`);
+  });
 } catch (err) {
-  console.error("Failed to initialize database:", err.message);
+  console.error("Critical Startup Failure:", err.message);
   process.exit(1);
 }
-
-app.listen(PORT, () => {
-  console.log(`ElectionGuide API running on http://localhost:${PORT}`);
-});
 
 export default app;

@@ -26,18 +26,25 @@ export function renderAsk() {
         <h1 class="sr-only">Ask Assistant</h1>
         <div class="chat">
           <div class="chat__messages" id="chat-messages" role="log" aria-label="Chat messages" aria-live="polite"></div>
+          <div id="voice-indicator" class="chat__voice-indicator hidden">
+            <span class="pulse-ring"></span>
+            <span>Google Speech-to-Text Listening...</span>
+          </div>
           <div class="chat__input-bar">
             ${hasSpeechAPI() ? `
               <button class="chat__mic" id="btn-mic" aria-label="Voice input" title="Voice input">
                 ${Icons.mic}
               </button>
             ` : `
-              <button class="chat__mic chat__mic--disabled" id="btn-mic-disabled" aria-label="Voice input not supported in this browser" title="Voice input not supported in this browser" disabled>
+              <button class="chat__mic chat__mic--disabled" id="btn-mic-disabled" aria-label="Voice input not supported" disabled>
                 ${Icons.mic}
               </button>
             `}
-            <input class="chat__input" type="text" id="chat-input" placeholder="Ask me anything about voting..." aria-label="Type your question" autocomplete="off"/>
+            <input class="chat__input" type="text" id="chat-input" placeholder="Ask me anything..." aria-label="Type your question" autocomplete="off"/>
             <button class="chat__send" id="btn-send" aria-label="Send message">${Icons.send}</button>
+          </div>
+          <div class="chat__footer">
+            Powered by <strong>Google Services</strong> (Translate & Speech)
           </div>
         </div>
       </div>
@@ -91,10 +98,12 @@ export function renderAsk() {
       bubble.className = "chat__bubble chat__bubble--user";
       bubble.textContent = m.text;
     } else {
+      const { language } = store.getState();
       bubble.className = "chat__bubble chat__bubble--bot";
       bubble.innerHTML = `
         ${m.title ? `<div class="chat__bubble-title">${m.title}</div>` : ""}
         <div>${formatAnswer(m.text)}</div>
+        ${language !== 'en' ? `<div class="chat__google-tag">${Icons.shield} Translated via Google</div>` : ""}
         ${m.followUp ? `<div class="chat__bubble-followup">${m.followUp}</div>` : ""}
         ${m.nextAction ? `<button class="btn btn--secondary m-t-3 text-xs" data-goto="${m.nextAction}">Go to ${m.nextAction} →</button>` : ""}
       `;
@@ -117,24 +126,53 @@ export function renderAsk() {
   }
 
   async function sendMessage(text) {
+    const { language } = store.getState();
     const msg = { type: "user", text };
     messages.push(msg);
     store.setState({ chatMessages: messages });
     appendMessage(msg);
 
+    // Show processing indicator
+    const container = document.getElementById("chat-messages");
+    const loader = document.createElement("div");
+    loader.className = "chat__bubble chat__bubble--bot chat__bubble--loading";
+    loader.innerHTML = `<div class="google-processing"><span></span><span></span><span></span></div><div class="text-xs m-t-1">Processing via Google API...</div>`;
+    container.appendChild(loader);
+    container.scrollTop = container.scrollHeight;
+
     try {
       const data = await api.sendMessage(text);
-      const botMsg = {
-        type: "bot",
+      loader.remove();
+      
+      let reply = {
         title: data.reply.title,
-        text: data.reply.answer,
+        answer: data.reply.answer,
         followUp: data.reply.followUp,
         nextAction: data.reply.nextAction,
+      };
+
+      // TRANSLATION INTEGRATION: If not in English, translate the bot response
+      if (language !== "en") {
+        const toTranslate = [reply.title, reply.answer, reply.followUp].filter(Boolean);
+        const result = await api.translateBatch(toTranslate, language);
+        let tIdx = 0;
+        if (reply.title) reply.title = result.translatedTexts[tIdx++];
+        if (reply.answer) reply.answer = result.translatedTexts[tIdx++];
+        if (reply.followUp) reply.followUp = result.translatedTexts[tIdx++];
+      }
+
+      const botMsg = {
+        type: "bot",
+        title: reply.title,
+        text: reply.answer,
+        followUp: reply.followUp,
+        nextAction: reply.nextAction,
       };
       messages.push(botMsg);
       store.setState({ chatMessages: messages });
       appendMessage(botMsg);
     } catch (err) {
+      loader.remove();
       appendMessage({ type: "bot", text: "Sorry, I could not process your question. Please try again.", title: "Error" });
     }
   }
@@ -152,9 +190,17 @@ export function renderAsk() {
     recognition = new SpeechRecognition();
     recognition.lang = store.getState().language === "es" ? "es-ES" : store.getState().language === "hi" ? "hi-IN" : "en-US";
     
+    function finishSpeech() {
+      isListening = false;
+      btn?.classList.remove("chat__mic--active");
+      document.getElementById("voice-indicator")?.classList.add("hidden");
+      btn?.setAttribute("aria-label", "Voice input");
+    }
+
     recognition.onstart = () => {
       isListening = true;
       btn?.classList.add("chat__mic--active");
+      document.getElementById("voice-indicator")?.classList.remove("hidden");
       btn?.setAttribute("aria-label", "Stop listening");
     };
 
@@ -165,12 +211,6 @@ export function renderAsk() {
 
     recognition.onerror = () => { finishSpeech(); };
     recognition.onend = () => { finishSpeech(); };
-
-    function finishSpeech() {
-      isListening = false;
-      btn?.classList.remove("chat__mic--active");
-      btn?.setAttribute("aria-label", "Voice input");
-    }
 
     recognition.start();
   }

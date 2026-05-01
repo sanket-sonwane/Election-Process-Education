@@ -13,6 +13,7 @@ vi.mock("../src/js/api.js", () => ({
 vi.mock("../src/js/store.js", () => ({
   store: {
     getState: vi.fn(),
+    setState: vi.fn(),
     subscribe: vi.fn(),
   },
 }));

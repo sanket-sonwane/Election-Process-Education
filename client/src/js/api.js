@@ -63,14 +63,12 @@ async function request(endpoint, options = {}) {
           window.location.hash = "#/auth";
         }
         const error = data.error || `Request failed (${res.status})`;
-        // Global error notification
         if (!options.silent) {
-           import("./layout.js").then(m => m.showToast(error, "error"));
+           import("./utils.js").then(m => m.handleError({ message: error }));
         }
         throw new Error(error);
       }
 
-      // Store in cache if GET
       if (isGet) {
         cache.set(cacheKey, { data, timestamp: Date.now() });
       }
@@ -80,7 +78,7 @@ async function request(endpoint, options = {}) {
       if (err.name === "TypeError" && err.message.includes("fetch")) {
         const error = "Network error - please check your connection";
         if (!options.silent) {
-           import("./layout.js").then(m => m.showToast(error, "error"));
+           import("./utils.js").then(m => m.handleError({ message: error }));
         }
         throw new Error(error);
       }

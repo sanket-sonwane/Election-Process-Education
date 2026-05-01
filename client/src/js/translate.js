@@ -49,99 +49,80 @@ const ORIGINALS = new WeakMap();
  * Extracts text nodes, translates them in a batch, and updates the DOM.
  */
 export async function translateApp(forceOriginal = false) {
-  const targetLang = store.getState().language;
-  const showOriginal = store.getState().showOriginal || forceOriginal;
+  const { language, showOriginal } = store.getState();
+  const targetLang = language;
+  const isOriginal = showOriginal || forceOriginal;
 
   if (targetLang === "en" && !forceOriginal) return;
 
-  // Show global loading state
-  if (!forceOriginal) showLoading();
-
-  const textNodes = [];
-  const textsToTranslate = [];
+  // Track translation state
+  store.setState({ isTranslating: true });
 
   const root = document.getElementById("app");
-  if (!root) return hideLoading();
-
-  const walker = document.createTreeWalker(
-    root,
-    NodeFilter.SHOW_TEXT,
-    {
-      acceptNode: function(node) {
-        if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        const parent = node.parentElement;
-        if (!parent) return NodeFilter.FILTER_REJECT;
-        const tag = parent.tagName.toLowerCase();
-        if (tag === 'script' || tag === 'style' || tag === 'noscript') return NodeFilter.FILTER_REJECT;
-        if (parent.closest('[data-no-translate]') || parent.classList.contains('material-icons')) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => {
+      // Skip script, style, and data-no-translate
+      const parent = node.parentElement;
+      if (!parent) return NodeFilter.FILTER_REJECT;
+      if (["SCRIPT", "STYLE", "NOSCRIPT"].includes(parent.tagName)) return NodeFilter.FILTER_REJECT;
+      if (parent.closest("[data-no-translate]")) return NodeFilter.FILTER_REJECT;
+      if (node.nodeValue.trim().length < 2) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
     },
-    false
-  );
+  });
 
+  const nodesToTranslate = [];
   let currentNode;
   while ((currentNode = walker.nextNode())) {
     const text = currentNode.nodeValue.trim();
     
-    // Store original if not already stored
+    // Store original if not present
     if (!ORIGINALS.has(currentNode)) {
       ORIGINALS.set(currentNode, currentNode.nodeValue);
     }
 
-    if (showOriginal) {
+    if (isOriginal) {
       currentNode.nodeValue = ORIGINALS.get(currentNode);
-      continue;
-    }
-
-    textNodes.push({ node: currentNode, original: text });
-    
-    const cacheKey = `${text}_${targetLang}`;
-    if (!CACHE.has(cacheKey) && !textsToTranslate.includes(text)) {
-      textsToTranslate.push(text);
+    } else {
+      nodesToTranslate.push({ node: currentNode, text });
     }
   }
 
-  if (showOriginal) {
-    return hideLoading();
+  if (isOriginal || nodesToTranslate.length === 0) {
+    store.setState({ isTranslating: false });
+    return;
   }
 
-  if (textsToTranslate.length > 0) {
+  // Batch and fetch
+  const uniqueTexts = [...new Set(nodesToTranslate.map(n => n.text))];
+  const untranslated = uniqueTexts.filter(t => !CACHE.has(`${t}_${targetLang}`));
+
+  if (untranslated.length > 0) {
     try {
-      const CHUNK_SIZE = 50;
-      for (let i = 0; i < textsToTranslate.length; i += CHUNK_SIZE) {
-        const chunk = textsToTranslate.slice(i, i + CHUNK_SIZE);
-        const data = await api.translateBatch(chunk, targetLang);
-        
-        if (!data.fallback) {
-           chunk.forEach((original, idx) => {
-             const translated = data.translatedTexts[idx];
-             if (translated) {
-               CACHE.set(`${original}_${targetLang}`, translated);
-             }
-           });
-           saveCache();
-        }
-      }
+      store.setState({ serviceStatus: { ...store.getState().serviceStatus, translate: "active" } });
+      const result = await api.translateBatch(untranslated, targetLang);
+      untranslated.forEach((text, i) => {
+        CACHE.set(`${text}_${targetLang}`, result.translatedTexts[i]);
+      });
+      saveCache();
+      import("./layout.js").then(m => m.showToast(`Content translated using Google Translate (${targetLang.toUpperCase()})`, "success"));
     } catch (err) {
-      console.error("Translation batch failed", err);
-      import("./layout.js").then(m => m.showToast("Translation partially failed. Some content may remain in English.", "warning"));
+      console.error("Translation failed", err);
+      store.setState({ serviceStatus: { ...store.getState().serviceStatus, translate: "error" } });
+      import("./layout.js").then(m => m.showToast("Google Service Critical Error: Limited Functionality Mode Enabled", "error"));
     }
   }
 
-  // Apply translations
-  textNodes.forEach(({ node, original }) => {
-    const cacheKey = `${original}_${targetLang}`;
-    if (CACHE.has(cacheKey)) {
-        const translated = CACHE.get(cacheKey);
-        // We must replace only the specific portion while preserving original whitespace
-        // But since we stored the FULL nodeValue in ORIGINALS, let's be careful
-        const originalFull = ORIGINALS.get(node);
-        node.nodeValue = originalFull.replace(original, translated);
+  // Apply
+  nodesToTranslate.forEach(({ node, text }) => {
+    const translated = CACHE.get(`${text}_${targetLang}`);
+    if (translated) {
+      const originalFull = ORIGINALS.get(node);
+      node.nodeValue = originalFull.replace(text, translated);
     }
   });
 
-  hideLoading();
+  store.setState({ isTranslating: false });
 }
 
 function showLoading() {

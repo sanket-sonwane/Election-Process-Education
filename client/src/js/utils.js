@@ -11,3 +11,12 @@ export function escapeHtml(text) {
   div.textContent = text;
   return div.innerHTML;
 }
+
+/**
+ * Centralized error handler for the frontend UI.
+ * @param {Error|string} err - The error object or message.
+ */
+export function handleError(err) {
+  console.error('[Frontend Error]:', err.message || err);
+  import('./layout.js').then(m => m.showToast(err.message || 'An unexpected error occurred.', 'error'));
+}

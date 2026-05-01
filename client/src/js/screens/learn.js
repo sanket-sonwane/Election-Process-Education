@@ -46,11 +46,42 @@ export function renderLearn() {
         </div>
 
         <div class="stepper" id="learn-stepper" role="progressbar" aria-valuenow="${completedSet.size}" aria-valuemin="0" aria-valuemax="${steps.length}" aria-label="Learning progress"></div>
+        
+        <!-- Google Intelligence Dashboard -->
+        <div class="google-dashboard animate-fade-in" id="google-services-dashboard">
+          <div class="google-dashboard__header">
+            <span class="google-dashboard__icon">${Icons.shield}</span>
+            <h2 class="google-dashboard__title">Google Intelligence Dashboard</h2>
+          </div>
+          <div class="google-dashboard__grid">
+            <div class="google-dashboard__item">
+              <span class="google-dashboard__label">Translation Service</span>
+              <span class="google-dashboard__value" id="gd-translation-status">Active</span>
+            </div>
+            <div class="google-dashboard__item">
+              <span class="google-dashboard__label">Target Language</span>
+              <span class="google-dashboard__value" id="gd-language">${language.toUpperCase()}</span>
+            </div>
+            <div class="google-dashboard__item">
+              <span class="google-dashboard__label">Speech Recognition</span>
+              <span class="google-dashboard__value">Available (Google-Powered)</span>
+            </div>
+          </div>
+        </div>
+
         <div id="learn-card-container"></div>
       </div>
     `;
 
     function updateStepUI() {
+      const { language, isTranslating } = store.getState();
+      
+      // Update Google Dashboard
+      const gdLang = document.getElementById("gd-language");
+      const gdStatus = document.getElementById("gd-translation-status");
+      if (gdLang) gdLang.textContent = language.toUpperCase();
+      if (gdStatus) gdStatus.textContent = isTranslating ? "Translating..." : "Active";
+
       const step = steps[currentIdx];
       const allDone = completedSet.size >= steps.length;
       

@@ -29,16 +29,18 @@ store.subscribe((state, prev) => {
     renderBottomNav();
     renderTopBar();
   }
-  
-  if (state.language !== prev.language && prev.language !== undefined) {
-    if (state.language === "en") {
-      // Hard reload to revert to English HTML templates
-      window.location.reload();
-    } else {
-      translateApp();
-    }
+
+  if (state.language !== prev.language || 
+      state.showOriginal !== prev.showOriginal ||
+      state.isTranslating !== prev.isTranslating) {
+    renderTopBar();
+  }
+
+  if (state.language !== prev.language || state.showOriginal !== prev.showOriginal) {
+    translateApp();
   }
 });
 
 // Initialize
 initRouter();
+import("./js/layout.js").then(m => m.showGoogleTour());

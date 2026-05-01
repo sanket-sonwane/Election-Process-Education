@@ -82,24 +82,70 @@ export function renderBottomNav() {
 export function renderTopBar() {
   const el = document.getElementById("topbar");
   if (!el) return;
-  const { currentRoute, language, showOriginal } = store.getState();
+  const { currentRoute, language, showOriginal, isTranslating, serviceStatus } = store.getState();
   if (FULLSCREEN_ROUTES.includes(currentRoute)) { el.innerHTML = ""; return; }
 
+  const languages = [
+    { id: "en", label: "EN", flag: "🇺🇸" },
+    { id: "es", label: "ES", flag: "🇪🇸" },
+    { id: "hi", label: "HI", flag: "🇮🇳" },
+    { id: "fr", label: "FR", flag: "🇫🇷" },
+  ];
+
+  const isTranslateDown = serviceStatus.translate === "error";
+
   el.innerHTML = `
-    <div class="topbar__logo" aria-hidden="true">${Icons.shield}</div>
-    <span class="topbar__title">ElectionGuide</span>
-    <div class="topbar-right">
-      ${language !== 'en' ? `
-        <div class="toggle-container">
-          <span>Original</span>
-          <label class="switch">
-            <input type="checkbox" id="toggle-original" ${showOriginal ? 'checked' : ''}>
-            <span class="slider round"></span>
-          </label>
+    <!-- Google Service Dependency Banner -->
+    <div class="service-banner ${isTranslateDown ? 'service-banner--error' : ''}">
+      ${Icons.shield} 
+      <span>This application relies on <strong>Google Cloud Services</strong> for real-time translation and voice processing.</span>
+      <span class="service-status">Status: <strong>${serviceStatus.translate.toUpperCase()}</strong></span>
+    </div>
+
+    <div class="topbar-main">
+      <div class="topbar__logo" aria-hidden="true">${Icons.shield}</div>
+      <span class="topbar__title">ElectionGuide</span>
+      
+      <div class="topbar-right">
+        <div class="google-badge" title="Translation powered by Google Services">
+          <span>Powered by</span>
+          <span class="google-text">Google</span>
         </div>
-      ` : ''}
+
+        <div class="lang-selector ${isTranslateDown ? 'lang-selector--disabled' : ''}">
+          ${languages.map(l => `
+            <button class="lang-pill ${l.id === language ? 'lang-pill--active' : ''}" 
+                    data-lang="${l.id}" ${isTranslateDown ? 'disabled' : ''}>
+              ${l.label}
+            </button>
+          `).join("")}
+        </div>
+
+        ${language !== 'en' ? `
+          <div class="toggle-container">
+            <span class="text-xs">Original</span>
+            <label class="switch">
+              <input type="checkbox" id="toggle-original" ${showOriginal ? 'checked' : ''}>
+              <span class="slider round"></span>
+            </label>
+          </div>
+        ` : ''}
+
+        ${isTranslating ? `
+          <div class="spinner spinner--small" title="Processing via Google API..."></div>
+        ` : ''}
+      </div>
     </div>
   `;
+
+  // Language change
+  el.querySelectorAll(".lang-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const newLang = btn.dataset.lang;
+      if (newLang === store.getState().language) return;
+      store.setState({ language: newLang, showOriginal: false });
+    });
+  });
 
   document.getElementById("toggle-original")?.addEventListener("change", (e) => {
     store.setState({ showOriginal: e.target.checked });
@@ -108,17 +154,49 @@ export function renderTopBar() {
 
 // Toast notification
 let toastTimer = null;
-export function showToast(message, type = "success") {
-  let toast = document.getElementById("app-toast");
-  if (!toast) {
-    toast = document.createElement("div");
-    toast.id = "app-toast";
-    document.body.appendChild(toast);
-  }
-  toast.className = `toast toast--${type}`;
-  toast.textContent = message;
-  toast.style.display = "block";
+export function showToast(message, type = "info") {
+  const container = document.getElementById("toast-container");
+  if (!container) return;
 
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toast.style.display = "none"; }, 3000);
+  const toast = document.createElement("div");
+  toast.className = `toast toast--${type} animate-slide-in-right`;
+  toast.innerHTML = `
+    <div class="toast__icon">${type === 'success' ? Icons.check : type === 'error' ? Icons.close : Icons.shield}</div>
+    <div class="toast__content">${message}</div>
+  `;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.replace("animate-slide-in-right", "animate-slide-out-right");
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
+export function showGoogleTour() {
+  if (localStorage.getItem("electionguide_tour_done")) return;
+  
+  const overlay = document.createElement("div");
+  overlay.className = "tour-overlay animate-fade-in";
+  overlay.innerHTML = `
+    <div class="tour-card animate-bounce-in">
+      <div class="tour-card__header">
+        ${Icons.shield}
+        <h3>Google-Powered Experience</h3>
+      </div>
+      <p>This application is supercharged with <strong>Google Intelligence</strong>.</p>
+      <ul class="tour-list">
+        <li><strong>Full-System Translation:</strong> Switch languages in the top bar to see the entire app update instantly.</li>
+        <li><strong>Voice Assistant:</strong> Use the microphone in Chat to speak naturally.</li>
+        <li><strong>Real-time Caching:</strong> High-performance translation using Google Cloud APIs.</li>
+      </ul>
+      <button class="btn btn--primary btn--full" id="btn-close-tour">Get Started</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  document.getElementById("btn-close-tour").addEventListener("click", () => {
+    localStorage.setItem("electionguide_tour_done", "true");
+    overlay.classList.replace("animate-fade-in", "animate-fade-out");
+    setTimeout(() => overlay.remove(), 300);
+  });
 }

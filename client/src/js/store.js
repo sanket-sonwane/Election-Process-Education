@@ -66,4 +66,10 @@ export const store = createStore({
   learnProgress: 0,
   checklistProgress: 0,
   isComplete: false,
+  isTranslating: false,
+  showOriginal: false,
+  serviceStatus: {
+    translate: "active", // "active", "error", "checking"
+    speech: "active",
+  },
 });
