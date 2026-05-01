@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
-import { dirname, join } from "path";
+import path, { dirname, join } from "path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirnameSrc = dirname(__filename);
@@ -56,6 +56,10 @@ const chatLimiter = rateLimit({
   message: { error: "Too many chat requests from this IP, please try again later." }
 });
 
+// ── Static Files ──
+const publicPath = path.join(process.cwd(), "server", "public");
+app.use(express.static(publicPath));
+
 // ── Routes ──
 app.use("/api/auth", authLimiter, authRoutes);
 app.use("/api/timeline", timelineRoutes);
@@ -63,6 +67,12 @@ app.use("/api/checklist", checklistRoutes);
 app.use("/api/learn", learnRoutes);
 app.use("/api/chat", chatLimiter, chatRoutes);
 app.use("/api/translate", translateRoutes);
+
+// ── SPA Fallback ──
+app.get("*", (req, res) => {
+  if (req.path.startsWith("/api/")) return res.status(404).json({ error: "API route not found" });
+  res.sendFile(path.join(publicPath, "index.html"));
+});
 
 // ── Health check ──
 app.get("/api/health", (req, res) => {
