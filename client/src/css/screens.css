@@ -1,0 +1,237 @@
+/* ============================================
+   ElectionGuide — Screen-Specific Styles
+   ============================================ */
+
+/* ── Welcome Screen ── */
+.screen-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--gradient-hero);
+  color: #fff;
+  text-align: center;
+  padding: var(--space-8);
+  position: relative;
+  overflow: hidden;
+}
+
+.screen-welcome::before {
+  content: '';
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(5,150,105,0.12) 0%, transparent 70%);
+  top: -200px;
+  right: -200px;
+}
+
+.screen-welcome::after {
+  content: '';
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(5,150,105,0.08) 0%, transparent 70%);
+  bottom: -100px;
+  left: -100px;
+}
+
+.welcome__content {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+}
+
+.welcome__logo {
+  width: 72px;
+  height: 72px;
+  background: var(--gradient-accent);
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-8);
+  box-shadow: var(--shadow-glow-strong);
+}
+
+.welcome__logo svg { width: 40px; height: 40px; fill: #fff; }
+
+.welcome__heading {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-4);
+  line-height: var(--leading-tight);
+}
+
+.welcome__subtitle {
+  font-size: var(--text-lg);
+  color: rgba(255,255,255,0.7);
+  margin-bottom: var(--space-10);
+  line-height: var(--leading-relaxed);
+}
+
+/* ── Auth Screen ── */
+.screen-auth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: var(--color-bg);
+  padding: var(--space-6);
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-header {
+  text-align: center;
+  margin-bottom: var(--space-8);
+}
+
+.auth-header__logo {
+  width: 48px;
+  height: 48px;
+  background: var(--gradient-accent);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--space-4);
+}
+
+.auth-header__logo svg { width: 28px; height: 28px; fill: #fff; }
+
+.auth-header__title { font-size: var(--text-2xl); margin-bottom: var(--space-2); }
+.auth-header__subtitle { color: var(--color-text-secondary); font-size: var(--text-sm); }
+
+.auth-form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xl); padding: var(--space-8); box-shadow: var(--shadow-md); }
+
+.auth-error {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-danger-light);
+  border: 1px solid rgba(239,68,68,0.2);
+  border-radius: var(--radius-md);
+  color: #991B1B;
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-5);
+  text-align: center;
+}
+
+/* ── Onboarding Screen ── */
+.screen-onboarding .section-header { text-align: center; margin-bottom: var(--space-10); }
+
+/* ── Learn Screen ── */
+.learn-content {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-sm);
+}
+
+.learn-content__title {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-2);
+}
+
+.learn-content__summary {
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.learn-content__body {
+  font-size: var(--text-base);
+  color: var(--color-text);
+  line-height: var(--leading-relaxed);
+  margin-bottom: var(--space-4);
+}
+
+.learn-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  flex-wrap: wrap;
+}
+
+/* ── Timeline Screen ── */
+.screen-timeline .section-header { margin-bottom: var(--space-8); }
+
+/* ── Checklist Screen ── */
+.checklist-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.checklist-header__info { flex: 1; min-width: 200px; }
+
+.checklist-stats {
+  display: flex;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+.checklist-stat__value { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--color-accent); }
+.checklist-stat__label { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* ── Ask Screen ── */
+.screen-ask { padding-top: var(--space-4); padding-bottom: var(--space-2); }
+
+/* ── Profile Screen ── */
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-full);
+  background: var(--gradient-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.profile-info__name { font-size: var(--text-xl); font-weight: var(--weight-bold); margin-bottom: var(--space-1); }
+.profile-info__email { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.profile-stat {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.profile-stat__value { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--color-accent); }
+.profile-stat__label { font-size: var(--text-xs); color: var(--color-text-muted); margin-top: var(--space-1); }
+
+@media (max-width: 768px) {
+  .screen-welcome { padding: var(--space-6); }
+  .welcome__heading { font-size: var(--text-3xl); }
+  .profile-stats { grid-template-columns: 1fr; }
+  .checklist-header { flex-direction: column; align-items: stretch; }
+  .learn-content { padding: var(--space-5); }
+}
