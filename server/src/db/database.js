@@ -9,7 +9,8 @@ let db;
 
 export function getDb() {
   if (!db) {
-    const dbPath = join(__dirname, "..", "..", "election.db");
+    // TEST-3: Support DB_PATH env var so tests can use :memory: without polluting dev db
+    const dbPath = process.env.DB_PATH || join(__dirname, "..", "..", "election.db");
     db = new Database(dbPath);
     db.pragma("journal_mode = WAL");
     db.pragma("foreign_keys = ON");

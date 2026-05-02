@@ -39,7 +39,7 @@ export function renderSidebar() {
         if (item.id === "learn" && learnProgress >= 100) badge = `<span class="sidebar__link-badge">✓</span>`;
         if (item.id === "checklist" && checklistProgress >= 100) badge = `<span class="sidebar__link-badge">✓</span>`;
         return `
-          <button class="sidebar__link ${isActive ? 'sidebar__link--active' : ''}" data-nav="${item.id}" aria-current="${isActive ? 'page' : 'false'}">
+          <button class="sidebar__link ${isActive ? 'sidebar__link--active' : ''}" data-nav="${item.id}" ${isActive ? 'aria-current="page"' : ''}>
             ${item.icon} <span>${item.label}</span> ${badge}
           </button>`;
       }).join("")}
@@ -69,7 +69,7 @@ export function renderBottomNav() {
   el.innerHTML = NAV_ITEMS.slice(0, 5).map(item => {
     const isActive = currentRoute === item.id;
     return `
-      <button class="bottomnav__link ${isActive ? 'bottomnav__link--active' : ''}" data-nav="${item.id}" aria-label="${item.label}" aria-current="${isActive ? 'page' : 'false'}">
+      <button class="bottomnav__link ${isActive ? 'bottomnav__link--active' : ''}" data-nav="${item.id}" aria-label="${item.label}" ${isActive ? 'aria-current="page"' : ''}>
         ${item.icon} <span>${item.label}</span>
       </button>`;
   }).join("");

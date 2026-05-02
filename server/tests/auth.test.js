@@ -104,28 +104,33 @@ describe("Auth System", () => {
     });
   });
 
-  describe("Input Validation", () => {
-    it("should require valid email format", () => {
-      const validEmails = ["user@test.com", "a@b.co"];
-      const invalidEmails = ["notanemail", "@no.com", ""];
-      validEmails.forEach(e => expect(e.includes("@")).toBe(true));
-      invalidEmails.forEach(e => expect(!e.includes("@") || e.startsWith("@")).toBe(true));
+  describe("Input Validation (via Express routes)", () => {
+    it("should reject invalid email format with 400", async () => {
+      const res = await (await import("supertest")).default(
+        (await import("../src/index.js")).default
+      )
+        .post("/api/auth/register")
+        .send({ email: "notanemail", password: "validpass", displayName: "Test" });
+      expect(res.status).toBe(400);
     });
 
-    it("should enforce minimum password length", () => {
-      expect("12345".length >= 6).toBe(false);
-      expect("123456".length >= 6).toBe(true);
+    it("should reject short password with 400", async () => {
+      const res = await (await import("supertest")).default(
+        (await import("../src/index.js")).default
+      )
+        .post("/api/auth/register")
+        .send({ email: "valid@test.com", password: "123", displayName: "Test" });
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/password/i);
     });
 
-    it("should reject excessively long inputs or script tags for display name", () => {
-      // Mocking validation logic that would exist in our express-validator setup
-      const validateLength = (name) => name.length >= 1 && name.length <= 100;
-      expect(validateLength("A".repeat(101))).toBe(false);
-      expect(validateLength("Valid Name")).toBe(true);
-      
-      // We rely on escapeHtml in the UI, but we can verify our backend doesn't break
-      const xssAttempt = "<script>alert(1)</script>";
-      expect(validateLength(xssAttempt)).toBe(true); // Length is valid, UI handles XSS
+    it("should reject display name longer than 100 chars with 400", async () => {
+      const res = await (await import("supertest")).default(
+        (await import("../src/index.js")).default
+      )
+        .post("/api/auth/register")
+        .send({ email: "valid2@test.com", password: "validpass", displayName: "A".repeat(101) });
+      expect(res.status).toBe(400);
     });
   });
 });

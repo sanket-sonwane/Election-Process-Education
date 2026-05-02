@@ -10,6 +10,17 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    sourcemap: false,
+    assetsInlineLimit: 4096,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["vite"],
+        },
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     exclude: ["node_modules", "tests/e2e/**"],

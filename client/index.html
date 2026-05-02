@@ -7,6 +7,10 @@
   <meta name="theme-color" content="#0F172A" />
   <title>ElectionGuide — Your Voting Assistant</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗳️</text></svg>" />
+  <!-- Google Fonts — preconnect + stylesheet link for faster font loading (PERF-1) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -17,6 +21,7 @@
     <nav id="bottomnav" class="bottomnav" aria-label="Bottom navigation"></nav>
   </div>
   <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="toast-container" aria-live="assertive" aria-atomic="false"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

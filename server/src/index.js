@@ -10,6 +10,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.js";
 import timelineRoutes from "./routes/timeline.js";
@@ -29,22 +30,58 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "super-secret-key") {
   }
 }
 
+if (!process.env.GOOGLE_TRANSLATE_API_KEY) {
+  if (process.env.NODE_ENV === "production") {
+    console.error("FATAL: GOOGLE_TRANSLATE_API_KEY must be configured in production.");
+    process.exit(1);
+  } else {
+    console.warn("WARNING: GOOGLE_TRANSLATE_API_KEY is not set. Translation will return original texts.");
+  }
+}
+
 const app = express();
 const PORT = process.env.PORT || 3001;
+const IS_PROD = process.env.NODE_ENV === "production";
+
+// ── CORS — restrict to explicit allow-list (SEC-1) ──
+const rawOrigins = process.env.ALLOWED_ORIGINS || "http://localhost:3000,http://localhost:3001";
+const allowedOrigins = rawOrigins.split(",").map(o => o.trim()).filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. server-to-server, curl) only in dev
+    if (!origin) {
+      return callback(null, !IS_PROD);
+    }
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    callback(new Error(`CORS: origin '${origin}' not allowed`));
+  },
+  credentials: true,
+}));
 
 // ── Middleware ──
+app.use(cookieParser());
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
-      styleSrc: ["'self'"],
-      connectSrc: ["'self'", "https://translate.googleapis.com", "http://localhost:*", "ws://localhost:*"],
+      // No unsafe-inline — Vite build output uses only external module scripts (SEC-2)
+      scriptSrc: ["'self'"],
+      // Allow Google Fonts stylesheets and our own styles (SEC-3)
+      styleSrc: ["'self'", "https://fonts.googleapis.com"],
+      // Allow loading Inter from Google Fonts (SEC-3)
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      connectSrc: [
+        "'self'",
+        "https://translate.googleapis.com",
+        ...(IS_PROD ? [] : ["http://localhost:*", "ws://localhost:*"]),
+      ],
       imgSrc: ["'self'", "data:"],
     },
   },
 }));
-app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "10kb" })); // Stricter payload limit
 
 // ── Rate Limiting ──
@@ -60,9 +97,23 @@ const chatLimiter = rateLimit({
   message: { error: "Chat rate limit exceeded." }
 });
 
-// ── Static Files ──
+// ── Static Files — aggressive caching for hashed assets (PERF-4) ──
 const publicPath = path.join(process.cwd(), "server", "public");
-app.use(express.static(publicPath));
+app.use(express.static(publicPath, {
+  maxAge: IS_PROD ? "1y" : 0,
+  immutable: IS_PROD,
+  setHeaders: (res, filePath) => {
+    // index.html must not be cached so the SPA always gets the latest shell
+    if (filePath.endsWith("index.html")) {
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    }
+  },
+}));
+
+// ── Health check (must be before SPA wildcard) ──
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", version: "1.0.0" });
+});
 
 // ── Routes ──
 app.use("/api/auth", authLimiter, authRoutes);
@@ -76,11 +127,6 @@ app.use("/api/translate", translateRoutes);
 app.get("*", (req, res) => {
   if (req.path.startsWith("/api/")) return res.status(404).json({ error: "API route not found" });
   res.sendFile(path.join(publicPath, "index.html"));
-});
-
-// ── Health check ──
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", version: "1.0.0" });
 });
 
 // ── Centralized Error Handling ──

@@ -44,11 +44,20 @@ export function clearTranslationCache() {
 
 const ORIGINALS = new WeakMap();
 
+// PERF-5: Debounce helper — prevents multiple rapid translateApp() calls
+function debounce(fn, ms) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
 /**
  * Triggers full app translation.
  * Extracts text nodes, translates them in a batch, and updates the DOM.
  */
-export async function translateApp(forceOriginal = false) {
+async function _translateApp(forceOriginal = false) {
   const { language, showOriginal } = store.getState();
   const targetLang = language;
   const isOriginal = showOriginal || forceOriginal;
@@ -125,23 +134,5 @@ export async function translateApp(forceOriginal = false) {
   store.setState({ isTranslating: false });
 }
 
-function showLoading() {
-  let loader = document.getElementById("translate-loader");
-  if (!loader) {
-    loader = document.createElement("div");
-    loader.id = "translate-loader";
-    loader.innerHTML = `
-      <div class="translate-overlay">
-        <div class="spinner spinner--large"></div>
-        <p class="m-t-4">Translating...</p>
-      </div>
-    `;
-    document.body.appendChild(loader);
-  }
-  loader.style.display = "flex";
-}
-
-function hideLoading() {
-  const loader = document.getElementById("translate-loader");
-  if (loader) loader.style.display = "none";
-}
+// PERF-5: Debounced public export — 100ms grace period prevents redundant DOM walks
+export const translateApp = debounce(_translateApp, 100);

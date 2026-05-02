@@ -2,7 +2,7 @@
    ElectionGuide — Base & Reset
    ============================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Google Fonts are now loaded via <link> preconnect in index.html (PERF-1) */
 
 *, *::before, *::after {
   margin: 0;
@@ -54,12 +54,19 @@ button {
   cursor: pointer;
   border: none;
   background: none;
-  outline: none;
 }
 
 input, textarea, select {
   font-family: inherit;
   font-size: inherit;
+}
+
+/* Remove outline only for elements that provide their own custom focus style
+   via :focus-visible below (A11Y-6 — do not suppress outline globally) */
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+select:focus:not(:focus-visible) {
   outline: none;
 }
 

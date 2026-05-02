@@ -36,6 +36,11 @@ store.subscribe((state, prev) => {
     renderTopBar();
   }
 
+  // A11Y-1: Keep <html lang> in sync so screen readers pronounce content correctly
+  if (state.language !== prev.language) {
+    document.documentElement.lang = state.language;
+  }
+
   if (state.language !== prev.language || state.showOriginal !== prev.showOriginal) {
     translateApp();
   }

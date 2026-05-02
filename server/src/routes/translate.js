@@ -23,51 +23,40 @@ router.post(
         return res.json({ translatedTexts: texts, source: sourceLang, target: targetLang });
       }
 
-      // Google Translate free API has URL length limits (around 2000-8000 chars)
-      // Since we are batching small UI strings, joining them is usually safe.
-      // For a massive app, we'd chunk these, but for this app size, one call is fine.
-      const combined = texts.join(DELIMITER);
-      
-      const urlParams = new URLSearchParams();
-      urlParams.append("client", "gtx");
-      urlParams.append("sl", sourceLang);
-      urlParams.append("tl", targetLang);
-      urlParams.append("dt", "t");
-      urlParams.append("q", combined);
+      const apiKey = process.env.GOOGLE_TRANSLATE_API_KEY;
+      if (!apiKey) {
+        console.warn("GOOGLE_TRANSLATE_API_KEY not set — returning original texts");
+        return res.json({ translatedTexts: texts, source: sourceLang, target: targetLang, fallback: true });
+      }
 
-      const url = `https://translate.googleapis.com/translate_a/single?${urlParams.toString()}`;
+      // Official Cloud Translation API v2 (RELIABILITY-1)
+      // Batch all texts in a single request; each element maps 1:1 to a translated result.
+      const url = `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          q: texts,
+          source: sourceLang,
+          target: targetLang,
+          format: "text",
+        }),
+      });
 
-      const response = await fetch(url);
       if (!response.ok) {
-        throw new Error(`Translation API returned ${response.status}`);
+        const errBody = await response.text();
+        throw new Error(`Cloud Translation API error ${response.status}: ${errBody}`);
       }
 
       const data = await response.json();
+      const translatedTexts = data.data.translations.map(t => t.translatedText);
 
-      let translatedText = "";
-      if (data && data[0]) {
-        for (const segment of data[0]) {
-          if (segment[0]) {
-            translatedText += segment[0];
-          }
-        }
-      }
-
-      // Split the translated text back into an array using the delimiter
-      // Google sometimes adds spaces around the delimiter, so we use regex
-      const translatedTexts = translatedText ? translatedText.split(/\s*\|\|\|\s*/).map(s => s.trim()) : texts;
-
-      // Ensure the returned array length matches the input length to avoid misalignments
       if (translatedTexts.length !== texts.length) {
-         console.warn("Translation alignment mismatch. Falling back to original texts.");
-         return res.json({ translatedTexts: texts, source: sourceLang, target: targetLang, fallback: true });
+        console.warn("Translation alignment mismatch. Falling back to original texts.");
+        return res.json({ translatedTexts: texts, source: sourceLang, target: targetLang, fallback: true });
       }
 
-      res.json({
-        translatedTexts,
-        source: sourceLang,
-        target: targetLang,
-      });
+      res.json({ translatedTexts, source: sourceLang, target: targetLang });
     } catch (err) {
       console.error("Translation error:", err.message);
       // Return original texts as fallback

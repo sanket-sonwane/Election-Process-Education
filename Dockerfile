@@ -15,10 +15,9 @@ RUN cd server && npm install
 COPY server/ ./server/
 COPY --from=frontend-builder /app/client/dist ./server/public
 
-# Environment variables
+# Environment variables (JWT_SECRET must be injected at runtime via Secret Manager)
 ENV PORT=8080
 ENV NODE_ENV=production
-ENV JWT_SECRET=production_secret_change_me
 
 EXPOSE 8080
 
