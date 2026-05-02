@@ -36,7 +36,8 @@ function createStore(initialState) {
 
   function persist() {
     try {
-      const { loading, ...rest } = state;
+      // Do not persist the token — authentication is handled via httpOnly cookie (SEC-4)
+      const { loading, token, ...rest } = state;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
     } catch { /* ignore */ }
   }

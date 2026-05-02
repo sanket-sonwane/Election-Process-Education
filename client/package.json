@@ -10,9 +10,6 @@
     "test": "vitest run --environment jsdom",
     "test:e2e": "playwright test"
   },
-  "dependencies": {
-    "lottie-web": "^5.12.2"
-  },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
     "jsdom": "^29.1.1",

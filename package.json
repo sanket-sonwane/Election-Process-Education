@@ -2,15 +2,25 @@
   "name": "election-guide",
   "version": "1.0.0",
   "private": true,
-  "workspaces": ["client", "server"],
+  "workspaces": [
+    "client",
+    "server"
+  ],
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",
     "test": "cd server && npm test",
-    "test:e2e": "cd client && npx playwright test"
+    "test:e2e": "cd client && npx playwright test",
+    "lint": "eslint server/src client/src",
+    "lint:fix": "eslint server/src client/src --fix",
+    "format": "prettier --write \"server/src/**/*.js\" \"client/src/**/*.js\""
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^8.2.2",
+    "eslint": "^10.3.0",
+    "eslint-plugin-security": "^4.0.0",
+    "prettier": "^3.8.3"
   }
 }

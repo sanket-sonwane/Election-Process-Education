@@ -21,7 +21,6 @@ function clearCache(pattern = null) {
 }
 
 async function request(endpoint, options = {}) {
-  const { token } = store.getState();
   const cacheKey = `${endpoint}:${options.method || 'GET'}:${options.body || ''}`;
   const isGet = !options.method || options.method === 'GET';
 
@@ -45,6 +44,9 @@ async function request(endpoint, options = {}) {
       ...options.headers,
     };
 
+    // Send Bearer token if available (backward compat); httpOnly cookie is also sent
+    // automatically via credentials: 'include' (SEC-4)
+    const { token } = store.getState();
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
     }
@@ -53,6 +55,7 @@ async function request(endpoint, options = {}) {
       const res = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         headers,
+        credentials: "include",
       });
 
       const data = await res.json();
@@ -96,6 +99,7 @@ export const api = {
   // Auth
   register: (data) => { clearCache(); return request("/auth/register", { method: "POST", body: JSON.stringify(data) }); },
   login: (data) => { clearCache(); return request("/auth/login", { method: "POST", body: JSON.stringify(data) }); },
+  logout: () => request("/auth/logout", { method: "POST", silent: true }),
   getProfile: () => request("/auth/me"),
   updateProfile: (data) => { clearCache(); return request("/auth/profile", { method: "PATCH", body: JSON.stringify(data) }); },
 

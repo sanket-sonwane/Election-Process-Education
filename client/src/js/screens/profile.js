@@ -112,8 +112,9 @@ export function renderProfile() {
       });
     });
 
-    // Logout
-    document.getElementById("btn-logout")?.addEventListener("click", () => {
+    // Logout — clear httpOnly cookie on server then reset client state
+    document.getElementById("btn-logout")?.addEventListener("click", async () => {
+      try { await api.logout(); } catch { /* ignore */ }
       store.reset();
       navigate("welcome");
     });

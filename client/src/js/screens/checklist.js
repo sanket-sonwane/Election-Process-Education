@@ -3,6 +3,7 @@ import { store } from "../store.js";
 import { api } from "../api.js";
 import { Icons } from "../icons.js";
 import { showToast } from "../layout.js";
+import { escapeHtml } from "../utils.js";
 
 export function renderChecklist() {
   const main = document.querySelector(".main");
@@ -78,9 +79,10 @@ export function renderChecklist() {
             <div class="task-list" role="group" aria-label="${cat} items">
               ${tasks.filter(t => t.category === cat).map((task, i) => `
                 <div class="task-item ${task.checked ? 'task-item--checked' : ''} animate-fade-in-up stagger-${Math.min(i+1, 6)}"
-                     data-task="${task.id}" role="checkbox" aria-checked="${task.checked ? 'true' : 'false'}" tabindex="0" id="task-${task.id}">
+                     data-task="${escapeHtml(task.id)}" role="checkbox" aria-checked="${task.checked ? 'true' : 'false'}"
+                     tabindex="0" id="task-${escapeHtml(task.id)}" aria-labelledby="task-label-${escapeHtml(task.id)}">
                   <div class="task-item__checkbox" aria-hidden="true">${Icons.check}</div>
-                  <span class="task-item__label">${task.label}</span>
+                  <span class="task-item__label" id="task-label-${escapeHtml(task.id)}">${escapeHtml(task.label)}</span>
                 </div>
               `).join("")}
             </div>

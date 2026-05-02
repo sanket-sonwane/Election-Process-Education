@@ -3,6 +3,11 @@ import { store } from "../store.js";
 import { api } from "../api.js";
 import { Icons } from "../icons.js";
 import { showToast } from "../layout.js";
+import { escapeHtml } from "../utils.js";
+
+function hasSpeechAPI() {
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+}
 
 const ANIM_FALLBACKS = {
   "vote-box": { icon: Icons.voteBox, label: "Voting" },
@@ -37,6 +42,8 @@ export function renderLearn() {
   function render() {
     if (steps.length === 0) return;
     
+    const { language } = store.getState();
+
     // Initial structure
     main.innerHTML = `
       <div class="screen" role="main">
@@ -56,7 +63,7 @@ export function renderLearn() {
           <div class="google-dashboard__grid">
             <div class="google-dashboard__item">
               <span class="google-dashboard__label">Translation Service</span>
-              <span class="google-dashboard__value" id="gd-translation-status">Active</span>
+              <span class="google-dashboard__value" id="gd-translation-status">${store.getState().serviceStatus.translate === "error" ? "Unavailable" : "Active"}</span>
             </div>
             <div class="google-dashboard__item">
               <span class="google-dashboard__label">Target Language</span>
@@ -64,7 +71,7 @@ export function renderLearn() {
             </div>
             <div class="google-dashboard__item">
               <span class="google-dashboard__label">Speech Recognition</span>
-              <span class="google-dashboard__value">Available (Google-Powered)</span>
+              <span class="google-dashboard__value" id="gd-speech-status">${hasSpeechAPI() ? "Available" : "Unavailable"}</span>
             </div>
           </div>
         </div>
@@ -74,13 +81,15 @@ export function renderLearn() {
     `;
 
     function updateStepUI() {
-      const { language, isTranslating } = store.getState();
+      const { language, isTranslating, serviceStatus } = store.getState();
       
       // Update Google Dashboard
       const gdLang = document.getElementById("gd-language");
       const gdStatus = document.getElementById("gd-translation-status");
+      const gdSpeech = document.getElementById("gd-speech-status");
       if (gdLang) gdLang.textContent = language.toUpperCase();
-      if (gdStatus) gdStatus.textContent = isTranslating ? "Translating..." : "Active";
+      if (gdStatus) gdStatus.textContent = isTranslating ? "Translating..." : serviceStatus.translate === "error" ? "Unavailable" : "Active";
+      if (gdSpeech) gdSpeech.textContent = hasSpeechAPI() ? "Available" : "Unavailable";
 
       const step = steps[currentIdx];
       const allDone = completedSet.size >= steps.length;
@@ -129,13 +138,13 @@ export function renderLearn() {
               <span class="badge badge--accent">Step ${currentIdx + 1} of ${steps.length}</span>
               ${completedSet.has(step.id) ? '<span class="badge badge--accent">Completed</span>' : ''}
             </div>
-            <h2 class="learn-content__title" tabindex="-1" id="learn-focus-target">${step.title}</h2>
-            <p class="learn-content__summary">${step.summary}</p>
-            <p class="learn-content__body">${step.content}</p>
+            <h2 class="learn-content__title" tabindex="-1" id="learn-focus-target">${escapeHtml(step.title)}</h2>
+            <p class="learn-content__summary">${escapeHtml(step.summary)}</p>
+            <p class="learn-content__body">${escapeHtml(step.content)}</p>
             ${step.tip ? `
               <div class="tip-box">
                 <span class="tip-box__icon" aria-hidden="true">${Icons.lightbulb}</span>
-                <p class="tip-box__text">${step.tip}</p>
+                <p class="tip-box__text">${escapeHtml(step.tip)}</p>
               </div>
             ` : ''}
             <div class="learn-actions">

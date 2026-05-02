@@ -2,6 +2,7 @@
 import { store } from "../store.js";
 import { api } from "../api.js";
 import { Icons } from "../icons.js";
+import { escapeHtml } from "../utils.js";
 
 export function renderTimeline() {
   const main = document.querySelector(".main");
@@ -36,9 +37,9 @@ export function renderTimeline() {
           ${stages.map((stage, i) => `
             <div class="timeline__item timeline__item--${stage.status} animate-fade-in-up stagger-${Math.min(i + 1, 6)}" role="listitem">
               <div class="timeline__dot" aria-hidden="true"></div>
-              <div class="timeline__date">${stage.date}</div>
-              <div class="timeline__title">${stage.title}</div>
-              <div class="timeline__desc">${stage.description}</div>
+              <div class="timeline__date">${escapeHtml(stage.date)}</div>
+              <h3 class="timeline__title">${escapeHtml(stage.title)}</h3>
+              <div class="timeline__desc">${escapeHtml(stage.description)}</div>
               ${stage.status === 'completed' ? `<span class="badge badge--accent m-t-2">${Icons.check} Done</span>` : ''}
               ${stage.status === 'current' ? `<span class="badge badge--warning m-t-2">Current Step</span>` : ''}
             </div>

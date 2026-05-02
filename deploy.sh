@@ -22,7 +22,8 @@ gcloud run deploy $SERVICE_NAME \
   --source . \
   --region $REGION \
   --allow-unauthenticated \
-  --set-env-vars="NODE_ENV=production,JWT_SECRET=$(openssl rand -base64 32)"
+  --set-env-vars="NODE_ENV=production,ALLOWED_ORIGINS=https://${SERVICE_NAME}-$(gcloud config get-value project).a.run.app" \
+  --set-secrets="JWT_SECRET=jwt-secret:latest,GOOGLE_TRANSLATE_API_KEY=google-translate-api-key:latest"
 
 echo "✅ Deployment complete!"
 gcloud run services describe $SERVICE_NAME --region $REGION --format='value(status.url)'

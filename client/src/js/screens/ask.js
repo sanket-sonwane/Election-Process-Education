@@ -28,7 +28,7 @@ export function renderAsk() {
           <div class="chat__messages" id="chat-messages" role="log" aria-label="Chat messages" aria-live="polite"></div>
           <div id="voice-indicator" class="chat__voice-indicator hidden">
             <span class="pulse-ring"></span>
-            <span>Google Speech-to-Text Listening...</span>
+            <span>Voice Input Listening...</span>
           </div>
           <div class="chat__input-bar">
             ${hasSpeechAPI() ? `
@@ -44,7 +44,7 @@ export function renderAsk() {
             <button class="chat__send" id="btn-send" aria-label="Send message">${Icons.send}</button>
           </div>
           <div class="chat__footer">
-            Powered by <strong>Google Services</strong> (Translate & Speech)
+            Powered by <strong>Google Services</strong> (Translate &amp; Speech Recognition)
           </div>
         </div>
       </div>
@@ -101,11 +101,11 @@ export function renderAsk() {
       const { language } = store.getState();
       bubble.className = "chat__bubble chat__bubble--bot";
       bubble.innerHTML = `
-        ${m.title ? `<div class="chat__bubble-title">${m.title}</div>` : ""}
-        <div>${formatAnswer(m.text)}</div>
+        ${m.title ? `<div class="chat__bubble-title">${escapeHtml(m.title)}</div>` : ""}
+        <div>${formatAnswer(m.text || "")}</div>
         ${language !== 'en' ? `<div class="chat__google-tag">${Icons.shield} Translated via Google</div>` : ""}
-        ${m.followUp ? `<div class="chat__bubble-followup">${m.followUp}</div>` : ""}
-        ${m.nextAction ? `<button class="btn btn--secondary m-t-3 text-xs" data-goto="${m.nextAction}">Go to ${m.nextAction} →</button>` : ""}
+        ${m.followUp ? `<div class="chat__bubble-followup">${escapeHtml(m.followUp)}</div>` : ""}
+        ${m.nextAction ? `<button class="btn btn--secondary m-t-3 text-xs" data-goto="${escapeHtml(m.nextAction)}">Go to ${escapeHtml(m.nextAction)} →</button>` : ""}
       `;
       bubble.querySelectorAll("[data-goto]").forEach(btn => {
         btn.addEventListener("click", () => navigate(btn.dataset.goto));
@@ -188,7 +188,10 @@ export function renderAsk() {
     if (!SpeechRecognition) return;
 
     recognition = new SpeechRecognition();
-    recognition.lang = store.getState().language === "es" ? "es-ES" : store.getState().language === "hi" ? "hi-IN" : "en-US";
+    recognition.lang = store.getState().language === "es" ? "es-ES"
+      : store.getState().language === "hi" ? "hi-IN"
+      : store.getState().language === "fr" ? "fr-FR"
+      : "en-US";
     
     function finishSpeech() {
       isListening = false;
@@ -220,7 +223,9 @@ export function renderAsk() {
   }
 
   function formatAnswer(text) {
-    return text
+    // Sanitize plain text first, then apply limited safe formatting (SEC-6)
+    const escaped = escapeHtml(text);
+    return escaped
       .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
       .replace(/\n\n/g, "</p><p>")
       .replace(/\n/g, "<br>");

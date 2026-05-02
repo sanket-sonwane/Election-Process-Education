@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { body } from "express-validator";
 import { getDb } from "../db/database.js";
-import { authMiddleware } from "../middleware/auth.js";
+import { authMiddleware, setAuthCookie, clearAuthCookie } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 
 import { asyncHandler } from "../middleware/asyncHandler.js";
@@ -35,6 +35,9 @@ router.post(
     const token = jwt.sign({ userId: result.lastInsertRowid }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
+
+    // Set httpOnly cookie (SEC-4) — also return token in body for backward compat
+    setAuthCookie(res, token);
 
     res.status(201).json({
       token,
@@ -73,6 +76,9 @@ router.post(
     const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
+
+    // Set httpOnly cookie (SEC-4) — also return token in body for backward compat
+    setAuthCookie(res, token);
 
     res.json({
       token,
@@ -153,5 +159,11 @@ router.patch(
     });
   })
 );
+
+// POST /api/auth/logout — clear the httpOnly auth cookie
+router.post("/logout", (req, res) => {
+  clearAuthCookie(res);
+  res.json({ success: true });
+});
 
 export default router;
